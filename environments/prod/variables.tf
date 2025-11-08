@@ -158,3 +158,74 @@ variable "nginx_vm_private_ip" {
   default     = "10.20.0.10"
 }
 
+# New variables for web service infrastructure
+variable "service_account_name" {
+  description = "Name of the service account"
+  type        = string
+  default     = "hse-app-sa"
+}
+
+variable "bucket_name" {
+  description = "Name of the S3 bucket"
+  type        = string
+}
+
+variable "db_cluster_name" {
+  description = "PostgreSQL cluster name"
+  type        = string
+  default     = "hse-postgres-cluster"
+}
+
+variable "postgresql_version" {
+  description = "PostgreSQL version"
+  type        = string
+  default     = "15"
+}
+
+variable "db_resource_preset_id" {
+  description = "Database resource preset"
+  type        = string
+  default     = "s2.micro"
+}
+
+variable "db_disk_type_id" {
+  description = "Database disk type"
+  type        = string
+  default     = "network-hdd"
+}
+
+variable "db_disk_size" {
+  description = "Database disk size in GB"
+  type        = number
+  default     = 10
+}
+
+variable "database_name" {
+  description = "Database name"
+  type        = string
+  default     = "hse_db"
+}
+
+variable "db_user_name" {
+  description = "Database user name"
+  type        = string
+  default     = "hse_admin"
+}
+
+variable "db_user_password" {
+  description = "Database user password"
+  type        = string
+  sensitive   = true
+}
+
+variable "app_subnet_name" {
+  description = "Application subnet name"
+  type        = string
+  default     = "app-subnet"
+}
+
+variable "app_subnet_cidr" {
+  description = "CIDR for the application subnet"
+  type        = string
+  default     = "10.30.0.0/24"
+}

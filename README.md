@@ -1,59 +1,139 @@
-# HSE - Yandex Cloud Terraform Project
+# HSE Cloud Computing - Terraform Infrastructure
 
-This repository contains Terraform configurations for provisioning infrastructure in Yandex Cloud.
+Infrastructure as Code project for deploying a complete web service on Yandex Cloud.
+
+## Architecture
+
+This project deploys:
+- **FastAPI Web Application** - Python web service with database and storage integration
+- **PostgreSQL Database** - Managed PostgreSQL 15 cluster
+- **Object Storage (S3)** - Yandex Object Storage bucket
+- **Service Account** - IAM service account with storage access
+- **Network Infrastructure** - VPC subnet with security groups
 
 ## Project Structure
 
 ```
-ycloud/
-├── modules/                 # Reusable Terraform modules
-│   └── vm/                  # VM module with network infrastructure
-├── environments/            # Environment-specific configurations
+.
+├── app/                      # FastAPI application
+│   ├── main.py              # Application code
+│   └── requirements.txt     # Python dependencies
+├── modules/                  # Terraform modules
+│   ├── network/             # Network configuration
+│   ├── vm/                  # Virtual machine module
+│   ├── service_account/     # IAM service account
+│   ├── storage/             # S3 bucket
+│   └── postgresql/          # PostgreSQL cluster
+├── environments/
 │   └── prod/                # Production environment
-└── README.md
+│       ├── main.tf          # Main configuration
+│       ├── variables.tf     # Variable definitions
+│       ├── outputs.tf       # Output values
+│       ├── terraform.tfvars.example  # Example variables
+│       └── terraform.tfvars # Actual values (gitignored)
+└── README.md                # This file
 ```
 
-## Usage
+## Prerequisites
 
-### Production Environment
+- [Terraform](https://www.terraform.io/downloads.html) >= 1.2.0
+- [Yandex Cloud CLI](https://cloud.yandex.ru/docs/cli/quickstart)
+- Yandex Cloud account with configured:
+  - Cloud ID
+  - Folder ID
+  - IAM token or service account key
 
-To deploy the production environment:
+## Quick Start
 
-1. Navigate to the prod environment directory:
-   ```
-   cd environments/prod
-   ```
+### 1. Configure Yandex Cloud
 
-2. Copy the example vars file and customize it:
-   ```
-   cp terraform.tfvars.example terraform.tfvars
-   # Edit terraform.tfvars with your cloud_id, folder_id, and ssh_keys
-   ```
+```bash
+# Install and initialize YC CLI
+curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash
+yc init
 
-3. Initialize Terraform:
-   ```
-   terraform init
-   ```
+# Get your Cloud and Folder IDs
+yc config list
 
-4. Deploy the infrastructure:
-   ```
-   terraform apply
-   ```
+# Create IAM token (valid for 12 hours)
+export YC_TOKEN=$(yc iam create-token)
+```
 
-5. Access the nginx server at the URL shown in the outputs:
-   ```
-   terraform output nginx_url
-   ```
+### 2. Prepare Terraform Variables
 
-## Modules
+```bash
+cd environments/prod
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars with your actual values
+```
 
-### VM Module
+Required variables:
+- `cloud_id` - Your Yandex Cloud ID
+- `folder_id` - Your folder ID
+- `zone` - Availability zone (default: ru-central1-a)
+- `db_user_password` - Secure password for PostgreSQL
+- `ssh_keys` - Your SSH public key for VM access
 
-The VM module provisions:
-- A virtual machine with the specified parameters
-- A VPC network and subnet
-- Security group with rules for SSH, ICMP, and HTTP
-- Configures cloud-init to install nginx automatically on first boot
+### 3. Deploy Infrastructure
+
+```bash
+cd environments/prod
+
+# Initialize Terraform
+terraform init
+
+# Review the plan
+terraform plan
+
+# Apply configuration
+terraform apply
+```
+
+### 4. Access the Application
+
+After deployment (wait 2-3 minutes for cloud-init to complete):
+
+```bash
+# Get the public IP
+terraform output vm_public_ip
+
+# Test the application
+curl http://<PUBLIC_IP>
+curl http://<PUBLIC_IP>/health
+curl http://<PUBLIC_IP>/db/test
+curl http://<PUBLIC_IP>/storage/test
+```
+
+## API Endpoints
+
+- `GET /` - Welcome message
+- `GET /health` - Health check
+- `GET /db/test` - Test database connection
+- `GET /storage/test` - Test S3 bucket access
+- `POST /storage/upload-test` - Upload test file to S3
+
+## Application Configuration
+
+The FastAPI application is configured via environment variables (set by Terraform):
+
+- `DB_HOST` - PostgreSQL host
+- `DB_PORT` - PostgreSQL port (default: 6432)
+- `DB_NAME` - Database name
+- `DB_USER` - Database user
+- `DB_PASSWORD` - Database password
+- `S3_ENDPOINT` - S3 endpoint URL
+- `S3_ACCESS_KEY` - S3 access key
+- `S3_SECRET_KEY` - S3 secret key
+- `S3_BUCKET` - S3 bucket name
+
+## Resources Created
+
+- 1x Compute Instance (2 vCPU, 2 GB RAM)
+- 1x PostgreSQL Cluster (s2.micro, 10 GB)
+- 1x Object Storage Bucket
+- 1x Service Account with storage.admin role
+- 1x VPC Subnet
+- 1x Security Group
 
 ## Adding New Environments
 
@@ -65,9 +145,3 @@ To add a new environment (like dev or staging):
    ```
 
 2. Modify the variables in the new environment to match your requirements.
-
-## Outputs
-
-- `nat_ip` will contain the public address you can SSH to.
-
-If you want me to: generate a module, attach a static reserved IP, or add a startup script/cloud-init, say which option and I'll update the config.

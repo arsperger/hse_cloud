@@ -25,4 +25,20 @@ terraform.rc
 
 .terraform.lock.hcl
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+*.egg-info/
+
+# Application secrets
+.env
+.env.local
+*.pem
+*.key
+
 .vscode/
