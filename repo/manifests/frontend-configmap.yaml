@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: production
+  labels:
+    app: frontend
+data:
+  nginx.conf: |
+    upstream backend {
+        server backend-service:5000;
+    }
+
+    server {
+        listen 80;
+        server_name _;
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html;
+            try_files $uri $uri/ /index.html;
+        }
+
+        location /api {
+            proxy_pass http://backend;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /health {
+            proxy_pass http://backend/health;
+        }
+
+        location /ready {
+            proxy_pass http://backend/ready;
+        }
+    }
+
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>My Web App - Frontend</title>
+        <style>
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                max-width: 800px;
+                margin: 50px auto;
+                padding: 20px;
+                background-color: #f5f5f5;
+            }
+            .container {
+                background: white;
+                padding: 30px;
+                border-radius: 10px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            }
+            h1 { color: #333; }
+            .api-response {
+                background: #e8f5e9;
+                padding: 15px;
+                border-radius: 5px;
+                margin-top: 20px;
+            }
+            button {
+                background: #4CAF50;
+                color: white;
+                padding: 10px 20px;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 16px;
+            }
+            button:hover { background: #45a049; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1> My Web App - Frontend</h1>
+            <p>Welcome to the frontend of our Kubernetes-deployed application!</p>
+            <button onclick="fetchApi()">Call Backend API</button>
+            <div id="response" class="api-response" style="display:none;"></div>
+        </div>
+        <script>
+            async function fetchApi() {
+                const responseDiv = document.getElementById('response');
+                try {
+                    const res = await fetch('/api');
+                    const data = await res.json();
+                    responseDiv.style.display = 'block';
+                    responseDiv.innerHTML = '<strong>Backend Response:</strong><br>' + JSON.stringify(data, null, 2);
+                } catch (err) {
+                    responseDiv.style.display = 'block';
+                    responseDiv.innerHTML = '<strong>Error:</strong> ' + err.message;
+                }
+            }
+        </script>
+    </body>
+    </html>
