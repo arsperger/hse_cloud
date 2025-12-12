@@ -1,0 +1,28 @@
+{{- if .Values.applications.myWebApp.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: my-web-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.gitlab.url }}/{{ .Values.gitlab.repoPath }}
+    targetRevision: {{ .Values.gitlab.branch }}
+    path: {{ .Values.applications.myWebApp.path }}
+    helm:
+      releaseName: my-web-app
+      valueFiles:
+        - values.yaml
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ .Values.applications.myWebApp.namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

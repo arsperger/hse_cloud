@@ -106,3 +106,69 @@ module "nginx_vm" {
   user_data     = local.nginx_cloud_init
   instance_tags = var.instance_tags
 }
+
+# Security group for GitLab
+resource "yandex_vpc_security_group" "gitlab_sg" {
+  name        = "gitlab-security-group"
+  description = "Security group for Managed GitLab"
+  network_id  = data.yandex_vpc_network.default.id
+
+  # Allow all outgoing traffic
+  egress {
+    protocol       = "ANY"
+    description    = "Allow all outgoing traffic"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    from_port      = 0
+    to_port        = 65535
+  }
+
+  # Allow HTTPS access
+  ingress {
+    protocol       = "TCP"
+    description    = "Allow HTTPS access"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 443
+  }
+
+  # Allow HTTP access (redirect to HTTPS)
+  ingress {
+    protocol       = "TCP"
+    description    = "Allow HTTP access"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 80
+  }
+
+  # Allow SSH access for Git operations
+  ingress {
+    protocol       = "TCP"
+    description    = "Allow SSH for Git"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 22
+  }
+}
+
+# Managed GitLab Instance
+module "gitlab" {
+  source = "../../modules/gitlab"
+
+  gitlab_name        = var.gitlab_name
+  gitlab_description = "Managed GitLab for GitOps homework"
+
+  # Required fields
+  domain             = var.gitlab_domain
+  resource_preset_id = var.gitlab_resource_preset
+
+  # Network
+  subnet_id = yandex_vpc_subnet.k8s_subnet.id
+
+  # Admin
+  admin_email = var.gitlab_admin_email
+
+  # Storage
+  disk_size = var.gitlab_disk_size
+
+  labels = {
+    environment = "prod"
+    project     = "hse-gitops"
+  }
+}

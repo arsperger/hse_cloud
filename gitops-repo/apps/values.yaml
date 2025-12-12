@@ -1,0 +1,32 @@
+# App of Apps configuration
+
+# GitLab repository settings
+gitlab:
+  url: https://hse-gitops.gitlab.yandexcloud.net
+  repoPath: root/infrastructure.git
+  branch: main
+
+# ArgoCD destination cluster
+destination:
+  server: https://kubernetes.default.svc
+
+# Applications to deploy
+applications:
+  ingressNginx:
+    enabled: true
+    namespace: ingress-nginx
+    chart: ingress-nginx
+    repoURL: https://kubernetes.github.io/ingress-nginx
+    targetRevision: 4.11.3
+
+  sealedSecrets:
+    enabled: true
+    namespace: kube-system
+    chart: sealed-secrets
+    repoURL: https://bitnami-labs.github.io/sealed-secrets
+    targetRevision: 2.16.2
+
+  myWebApp:
+    enabled: true
+    namespace: production
+    path: charts/my-web-app

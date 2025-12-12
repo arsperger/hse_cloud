@@ -1,0 +1,34 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "my-web-app.fullname" . }}
+  labels:
+    {{- include "my-web-app.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                {{- if eq .service "frontend" }}
+                name: {{ include "my-web-app.fullname" $ }}-frontend
+                port:
+                  number: {{ $.Values.frontend.port }}
+                {{- else if eq .service "backend" }}
+                name: {{ include "my-web-app.fullname" $ }}-backend
+                port:
+                  number: {{ $.Values.backend.port }}
+                {{- end }}
+          {{- end }}
+    {{- end }}
+{{- end }}

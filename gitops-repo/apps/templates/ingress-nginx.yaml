@@ -1,0 +1,34 @@
+{{- if .Values.applications.ingressNginx.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-nginx
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.applications.ingressNginx.repoURL }}
+    targetRevision: {{ .Values.applications.ingressNginx.targetRevision }}
+    chart: {{ .Values.applications.ingressNginx.chart }}
+    helm:
+      releaseName: ingress-nginx
+      valuesObject:
+        controller:
+          service:
+            type: LoadBalancer
+            annotations:
+              yandex.cloud/load-balancer-type: external
+          metrics:
+            enabled: true
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ .Values.applications.ingressNginx.namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

@@ -158,3 +158,31 @@ variable "nginx_vm_private_ip" {
   default     = "10.20.0.10"
 }
 
+# GitLab variables
+variable "gitlab_name" {
+  description = "Name of the Managed GitLab instance"
+  type        = string
+  default     = "hse-gitlab"
+}
+
+variable "gitlab_domain" {
+  description = "Domain for GitLab (e.g., hse-gitops.gitlab.yandexcloud.net)"
+  type        = string
+}
+
+variable "gitlab_admin_email" {
+  description = "GitLab admin email"
+  type        = string
+}
+
+variable "gitlab_resource_preset" {
+  description = "Resource preset for GitLab (s2.micro, s2.small, etc.)"
+  type        = string
+  default     = "s2.micro"
+}
+
+variable "gitlab_disk_size" {
+  description = "Disk size in GB for GitLab"
+  type        = number
+  default     = 20
+}
